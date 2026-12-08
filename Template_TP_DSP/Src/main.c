@@ -33,6 +33,10 @@ int16_t echOutputLeft  = 0;
 void passThrough(void);
 void echo_filter(void);
 void reverb_filter(void);
+uint32_t calculNbEchPeriod(uint32_t frequence);
+uint32_t calculNbEchNote(float duree);
+void notePlayClassic(uint32_t frequence, float duree);
+
 
 void passThrough(void){
 	/* Reception des échantillons d'entrée */
@@ -122,6 +126,36 @@ void reverb_filter(void)
 	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&echOutputRight,1,SAI_WAIT);	// Right
 }
 
+uint32_t calculNbEchPeriod(uint32_t frequence)
+{
+    return AUDIOFREQ_16K / frequence;
+}
+
+uint32_t calculNbEchNote(float duree)
+{
+    return (uint32_t)(duree * (float)AUDIOFREQ_16K);
+}
+
+void notePlayClassic(uint32_t frequence, float duree)
+{
+	uint32_t total_echantillons = 0;
+	uint32_t ech_par_periode = 0;
+	int16_t valeur_sinus = 0;
+	double angle = 0;
+
+    total_echantillons = calculNbEchNote(duree);
+    ech_par_periode = calculNbEchPeriod(frequence);
+
+    for (uint32_t i = 0; i < total_echantillons; i++)
+    {
+        angle = (2.0 * PI * i) / ech_par_periode;
+        valeur_sinus = AMPLITUDE * sin(angle);
+
+    	/* Envoi des échantillons de sortie */
+    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&valeur_sinus,1,SAI_WAIT);	// Left
+    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&valeur_sinus,1,SAI_WAIT);	// Right
+    }
+}
 
 int main(void)
 {
@@ -134,6 +168,7 @@ int main(void)
 	while(1)
 	{
 		 //reverb_filter();
+		 notePlayClassic(700, 5.3);
 	}
 
 }
