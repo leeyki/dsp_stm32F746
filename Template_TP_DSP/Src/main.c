@@ -36,6 +36,8 @@ void reverb_filter(void);
 uint32_t calculNbEchPeriod(uint32_t frequence);
 uint32_t calculNbEchNote(float duree);
 void notePlayClassic(uint32_t frequence, float duree);
+void musicPlay(struct note musique[TAILLE_MUSIQUE]);
+
 
 
 void passThrough(void){
@@ -157,6 +159,14 @@ void notePlayClassic(uint32_t frequence, float duree)
     }
 }
 
+void musicPlay(struct note musique[TAILLE_MUSIQUE])
+{
+	for (uint32_t i = 0; i < TAILLE_MUSIQUE; i++)
+	    {
+			notePlayClassic(musique[i].freqNote,musique[i].dureeNote);
+	    }
+}
+
 int main(void)
 {
 
@@ -168,7 +178,8 @@ int main(void)
 	while(1)
 	{
 		 //reverb_filter();
-		 notePlayClassic(700, 5.3);
+		 //notePlayClassic(700, 5.3);
+		//musicPlay(musique);
 	}
 
 }
