@@ -4,8 +4,8 @@
 #include "musique.h"
 
 #define AUDIOFREQ_16K 		((uint32_t)16000U)  //AUDIOFREQ_16K = 16 Khz
-#define BUFFER_SIZE_INPUT	4000
-#define BUFFER_SIZE_OUTPUT	4000
+#define BUFFER_SIZE_INPUT	8000
+#define BUFFER_SIZE_OUTPUT	8000
 #define BUFFER_SIZE_SINUS 	16000
 #define BUFFER_SIZE_AUDIO	16000
 #define AMPLITUDE			300
@@ -13,7 +13,6 @@
 #define TIME_START			HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET)
 #define TIME_STOP			HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET)
 #define PI					3.141592
-
 
 extern SAI_HandleTypeDef hsai_BlockA2;
 extern SAI_HandleTypeDef hsai_BlockB2;
@@ -31,6 +30,7 @@ int16_t echOutputRight = 0;
 int16_t echOutputLeft  = 0;
 
 void passThrough(void);
+void echo_filter(void);
 
 void passThrough(void){
 	/* Reception des échantillons d'entrée */
@@ -46,16 +46,53 @@ void passThrough(void){
 	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&echOutputRight,1,SAI_WAIT);	// Right
 }
 
+void echo_filter(void)
+{
+	// Declaration variable
+	uint16_t gain = 2;
+	static uint16_t index =  BUFFER_SIZE_INPUT - 1;
+
+	/* Reception des échantillons d'entrée */
+	HAL_SAI_Receive (&hsai_BlockB2,(uint8_t *)&echInputLeft,1,SAI_WAIT);	// Left
+	HAL_SAI_Receive (&hsai_BlockB2,(uint8_t *)&echInputRight,1,SAI_WAIT);	// Right
+
+	// Stockage echantillon dans tab
+	bufferInputLeft[index] = echInputLeft;
+	bufferInputRight[index] = echInputRight;
+	echOutputLeft = 0;
+	echOutputRight = 0;
+
+	// Calcul du filtre
+	echOutputLeft = echInputLeft + gain * bufferInputLeft[(index + 4000) % BUFFER_SIZE_INPUT];
+	echOutputRight = echInputRight + gain * bufferInputRight[(index + 4000) % BUFFER_SIZE_INPUT];
+
+	// Veillissement des echantillons
+	if (index == 0)
+	{
+		index = BUFFER_SIZE_INPUT - 1;
+	}
+	else
+	{
+		index --;
+	}
+
+	/* Envoi des échantillons de sortie */
+	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&echOutputLeft,1,SAI_WAIT);	// Left
+	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&echOutputRight,1,SAI_WAIT);	// Right
+}
+
 
 int main(void)
 {
+
 	SCB_EnableICache();
 	SCB_EnableDCache();
 	HAL_Init();
 	BOARD_Init();
 
 	while(1){
-		passThrough();
+
+		 echo_filter();
 	}
 
 }
