@@ -38,6 +38,7 @@ uint32_t calculNbEchNote(float duree);
 void notePlayClassic(uint32_t frequence, float duree);
 void musicPlay(struct note musique[TAILLE_MUSIQUE]);
 void initSinusTable(void);
+void notePlayDDS(uint32_t frequence, float duree);
 
 
 
@@ -183,6 +184,24 @@ void initSinusTable(void)
 	}
 }
 
+void notePlayDDS(uint32_t frequence, float duree)
+{
+    /*for (uint32_t i = 0; i < BUFFER_SIZE_SINUS; i = i +frequence)
+    {
+    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i],1,SAI_WAIT);	// Left
+    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i],1,SAI_WAIT);	// Right
+    }*/
+	uint32_t i = 0;
+	uint32_t ech_tot = (uint32_t)(duree * (float)AUDIOFREQ_16K);
+
+    for (uint32_t index = 0; index < ech_tot; index++)
+    {
+		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i % BUFFER_SIZE_SINUS],1,SAI_WAIT);	// Left
+		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i % BUFFER_SIZE_SINUS],1,SAI_WAIT);	// Right
+		i = i + frequence;
+	}
+}
+
 int main(void)
 {
 
@@ -190,12 +209,15 @@ int main(void)
 	SCB_EnableDCache();
 	HAL_Init();
 	BOARD_Init();
+	initSinusTable();
+	notePlayDDS(70, 5);
 
 	while(1)
 	{
 		 //reverb_filter();
 		 //notePlayClassic(700, 5.3);
 		//musicPlay(musique);
+		//notePlayDDS(70, 5);
 	}
 
 }
