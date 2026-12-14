@@ -178,7 +178,7 @@ void initSinusTable(void)
 
 	for (uint32_t i = 0; i < BUFFER_SIZE_SINUS; i++)
 	{
-	   angle = (2.0 * PI * i) / ech_par_periode;
+	   angle = (2.0 * PI * i) / BUFFER_SIZE_SINUS;
 	   sinusTable[i] = AMPLITUDE * sin(angle);
 	}
 }
