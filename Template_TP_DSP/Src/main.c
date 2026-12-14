@@ -169,7 +169,8 @@ void musicPlay(struct note musique[TAILLE_MUSIQUE])
 {
 	for (uint32_t i = 0; i < TAILLE_MUSIQUE; i++)
 	{
-		notePlayClassic(musique[i].freqNote, musique[i].dureeNote);
+		//notePlayClassic(musique[i].freqNote, musique[i].dureeNote);
+		notePlayDDS(musique[i].freqNote, musique[i].dureeNote);
 	}
 }
 
@@ -177,6 +178,7 @@ void initSinusTable(void)
 {
 	double angle;
 
+	// 16000 valeurs de sinus
 	for (uint32_t i = 0; i < BUFFER_SIZE_SINUS; i++)
 	{
 	   angle = (2.0 * PI * i) / BUFFER_SIZE_SINUS;
@@ -186,11 +188,6 @@ void initSinusTable(void)
 
 void notePlayDDS(uint32_t frequence, float duree)
 {
-    /*for (uint32_t i = 0; i < BUFFER_SIZE_SINUS; i = i +frequence)
-    {
-    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i],1,SAI_WAIT);	// Left
-    	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i],1,SAI_WAIT);	// Right
-    }*/
 	uint32_t i = 0;
 	uint32_t ech_tot = (uint32_t)(duree * (float)AUDIOFREQ_16K);
 
@@ -198,7 +195,30 @@ void notePlayDDS(uint32_t frequence, float duree)
     {
 		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i % BUFFER_SIZE_SINUS],1,SAI_WAIT);	// Left
 		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)& sinusTable[i % BUFFER_SIZE_SINUS],1,SAI_WAIT);	// Right
+    	TIME_START;
 		i = i + frequence;
+    	TIME_STOP;
+	}
+}
+
+void notePlayIIR(uint32_t frequence, float duree)
+{
+	float yn = 0;
+	float yn_1 = 0.004112323;
+	float yn_2 = 0.008224577;
+	float a1 = -1.999983089;
+	float a2 = 1;
+
+    while(1)
+    {
+
+		yn = -a1*yn_1-a2*yn_2;
+
+		/* Envoi des échantillons de sortie */
+		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&yn,1,SAI_WAIT);	// Left
+		HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&yn,1,SAI_WAIT);	// Right
+		yn_1 = yn;
+		yn_2 = yn_1;
 	}
 }
 
@@ -210,16 +230,18 @@ int main(void)
 	HAL_Init();
 	BOARD_Init();
 	initSinusTable();
-	notePlayDDS(70, 5);
+	//musicPlay(musique);
 
 	while(1)
 	{
 		 //reverb_filter();
-		 //notePlayClassic(700, 5.3);
-		//musicPlay(musique);
-		//notePlayDDS(70, 5);
+		 //notePlayClassic(80, 5.3);
+		//notePlayDDS(80, 5);
+		notePlayIIR(600, 5);
 	}
 
 }
 
-
+//yn_1 = (float)(2 * PI * frequence)/ (float)AUDIOFREQ_16K;
+//yn_2 = (float)(2 * PI * frequence*2)/ (float)AUDIOFREQ_16K;
+//a1 = (float)(yn_2/yn_1);
