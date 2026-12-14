@@ -172,10 +172,16 @@ void musicPlay(struct note musique[TAILLE_MUSIQUE])
 	}
 }
 
-/*void initSinusTable(void)
+void initSinusTable(void)
 {
-	sinusTable[BUFFER_SIZE_SINUS]
-}*/
+	double angle;
+
+	for (uint32_t i = 0; i < BUFFER_SIZE_SINUS; i++)
+	{
+	   angle = (2.0 * PI * i) / ech_par_periode;
+	   sinusTable[i] = AMPLITUDE * sin(angle);
+	}
+}
 
 int main(void)
 {
