@@ -8,7 +8,7 @@
 #define BUFFER_SIZE_OUTPUT	8000
 #define BUFFER_SIZE_SINUS 	16000
 #define BUFFER_SIZE_AUDIO	16000
-#define AMPLITUDE			300
+#define AMPLITUDE			100
 #define SAI_WAIT			100
 #define TIME_START			HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET)
 #define TIME_STOP			HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET)
@@ -37,6 +37,7 @@ uint32_t calculNbEchPeriod(uint32_t frequence);
 uint32_t calculNbEchNote(float duree);
 void notePlayClassic(uint32_t frequence, float duree);
 void musicPlay(struct note musique[TAILLE_MUSIQUE]);
+void initSinusTable(void);
 
 
 
@@ -145,13 +146,17 @@ void notePlayClassic(uint32_t frequence, float duree)
 	int16_t valeur_sinus = 0;
 	double angle = 0;
 
+	// Recuperer nombre ech tot et nombre ech /periode
     total_echantillons = calculNbEchNote(duree);
     ech_par_periode = calculNbEchPeriod(frequence);
 
     for (uint32_t i = 0; i < total_echantillons; i++)
     {
+    	// Calcul du sinus et mesure des temps de calcul
+    	TIME_START;
         angle = (2.0 * PI * i) / ech_par_periode;
         valeur_sinus = AMPLITUDE * sin(angle);
+    	TIME_STOP;
 
     	/* Envoi des échantillons de sortie */
     	HAL_SAI_Transmit(&hsai_BlockA2,(uint8_t *)&valeur_sinus,1,SAI_WAIT);	// Left
@@ -162,10 +167,15 @@ void notePlayClassic(uint32_t frequence, float duree)
 void musicPlay(struct note musique[TAILLE_MUSIQUE])
 {
 	for (uint32_t i = 0; i < TAILLE_MUSIQUE; i++)
-	    {
-			notePlayClassic(musique[i].freqNote,musique[i].dureeNote);
-	    }
+	{
+		notePlayClassic(musique[i].freqNote, musique[i].dureeNote);
+	}
 }
+
+/*void initSinusTable(void)
+{
+	sinusTable[BUFFER_SIZE_SINUS]
+}*/
 
 int main(void)
 {
